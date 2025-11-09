@@ -1,0 +1,32 @@
+# Gradle files
+.gradle/
+build/
+dist/
+
+# Local configuration file
+local.properties
+
+# Log/OS files
+*.log
+.DS_Store
+
+# Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Emulator logs
+logcat.txt
+
+# Build outputs
+/captures/
+.externalNativeBuild
+.cxx/
+
+# Environment files
+.env
+.env.local
+
+# Dependencies
+.gradle/wrapper/gradle-wrapper.jar
