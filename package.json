@@ -1,0 +1,40 @@
+{
+  "name": "fix44-marketdata-client",
+  "version": "0.1.0",
+  "description": "FIX 4.4 market data client library for Node.js (e.g. real-time XAU/USD gold price)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "eslint \"src/**/*.ts\" \"__tests__/**/*.ts\"",
+    "test": "jest",
+    "demo:gold": "ts-node src/demo/goldPrice.ts"
+  },
+  "keywords": [
+    "fix",
+    "fix44",
+    "market-data",
+    "xauusd",
+    "gold",
+    "trading"
+  ],
+  "author": "",
+  "license": "MIT",
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "ts-jest": "^29.0.0",
+    "ts-node": "^10.0.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {
+    "typescript": ">=4.8.0"
+  }
+}
