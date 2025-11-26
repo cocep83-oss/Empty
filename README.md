@@ -128,6 +128,7 @@ Methods:
 - `logout(timeoutMs?: number): Promise<void>` – Send FIX Logout and wait for confirmation.
 - `disconnect(): Promise<void>` – Close the TCP connection and clear heartbeat timers.
 - `logoutAndDisconnect(): Promise<void>` – Gracefully log out, then close the TCP connection.
+- `placeOrder(params: PlaceOrderParams): string` – Send `NewOrderSingle (D)` for a symbol and return the client order ID.
 - `subscribeMarketData(params: MarketDataSubscriptionParams): string` – Send `MarketDataRequest (V)` for a symbol and return the generated subscription ID.
 - `getLatestQuote(symbol: string): { bid?: QuoteLevel; ask?: QuoteLevel } | undefined` – Return the latest known top-of-book bid/ask for a symbol based on the last snapshot and incremental updates.
 
@@ -173,6 +174,28 @@ export interface MarketDataSubscriptionParams {
   symbol: string; // e.g. 'XAU/USD'
   subscriptionRequestType?: 'snapshot' | 'snapshotAndUpdates'; // default: 'snapshotAndUpdates'
   marketDepth?: number; // default: 1
+}
+```
+
+### Order Placement
+
+```ts
+export type OrderSide = 'buy' | 'sell';
+
+export type OrderType = 'market' | 'limit';
+
+export type TimeInForce = 'day' | 'gtc' | 'ioc' | 'fok';
+
+export interface PlaceOrderParams {
+  symbol: string;
+  side: OrderSide;
+  quantity: number;
+  type: OrderType;
+  price?: number; // required for limit orders
+  timeInForce?: TimeInForce; // default: 'day'
+  account?: string;
+  clientOrderId?: string;
+  text?: string;
 }
 ```
 

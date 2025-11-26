@@ -37,3 +37,21 @@ export interface MarketDataSubscriptionParams {
   subscriptionRequestType?: 'snapshot' | 'snapshotAndUpdates';
   marketDepth?: number;
 }
+
+export type OrderSide = 'buy' | 'sell';
+
+export type OrderType = 'market' | 'limit';
+
+export type TimeInForce = 'day' | 'gtc' | 'ioc' | 'fok';
+
+export interface PlaceOrderParams {
+  symbol: string;
+  side: OrderSide;
+  quantity: number;
+  type: OrderType;
+  price?: number;
+  timeInForce?: TimeInForce;
+  account?: string;
+  clientOrderId?: string;
+  text?: string;
+}
