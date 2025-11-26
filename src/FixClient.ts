@@ -6,7 +6,8 @@ import {
   MarketDataIncrementalUpdate,
   MarketDataSnapshot,
   MarketDataSubscriptionParams,
-  QuoteLevel
+  QuoteLevel,
+  PlaceOrderParams
 } from './types';
 
 interface MarketDataSubscriptionState {
@@ -38,6 +39,7 @@ export class FixClient extends EventEmitter {
   private heartbeatTimer: NodeJS.Timeout | null = null;
   private incomingBuffer = '';
   private subscriptionSeq = 0;
+  private orderSeq = 0;
 
   private readonly subscriptionsById = new Map<string, MarketDataSubscriptionState>();
   private readonly latestSnapshotBySymbol = new Map<string, MarketDataSnapshot>();
@@ -157,6 +159,74 @@ export class FixClient extends EventEmitter {
   async logoutAndDisconnect(): Promise<void> {
     await this.logout();
     await this.disconnect();
+  }
+
+  placeOrder(params: PlaceOrderParams): string {
+    if (!this.loggedOn) {
+      throw new Error('FIX session is not logged on');
+    }
+
+    if (!Number.isFinite(params.quantity) || params.quantity <= 0) {
+      throw new Error('Order quantity must be a positive number');
+    }
+
+    if (params.type === 'limit') {
+      if (params.price === undefined || !Number.isFinite(params.price)) {
+        throw new Error('Limit orders require a valid price');
+      }
+    }
+
+    const clOrdId = params.clientOrderId ?? this.nextClOrdId();
+
+    const side = params.side === 'buy' ? '1' : '2';
+    const ordType = params.type === 'market' ? '1' : '2';
+
+    const fields: FixField[] = [
+      { tag: '11', value: clOrdId }, // ClOrdID
+      { tag: '21', value: '1' }, // HandlInst (Automated execution order, private, no broker intervention)
+      { tag: '55', value: params.symbol }, // Symbol
+      { tag: '54', value: side }, // Side
+      { tag: '38', value: params.quantity.toString() }, // OrderQty
+      { tag: '40', value: ordType }, // OrdType
+      { tag: '60', value: this.formatUtcTimestamp(new Date()) } // TransactTime
+    ];
+
+    if (params.type === 'limit' && params.price !== undefined) {
+      fields.push({ tag: '44', value: params.price.toString() }); // Price
+    }
+
+    if (params.timeInForce) {
+      let tif: string;
+      switch (params.timeInForce) {
+        case 'gtc':
+          tif = '1';
+          break;
+        case 'ioc':
+          tif = '3';
+          break;
+        case 'fok':
+          tif = '4';
+          break;
+        case 'day':
+        default:
+          tif = '0';
+          break;
+      }
+
+      fields.push({ tag: '59', value: tif }); // TimeInForce
+    }
+
+    if (params.account) {
+      fields.push({ tag: '1', value: params.account }); // Account
+    }
+
+    if (params.text) {
+      fields.push({ tag: '58', value: params.text }); // Text
+    }
+
+    this.sendMessage('D', fields);
+
+    return clOrdId;
   }
 
   subscribeMarketData(params: MarketDataSubscriptionParams): string {
@@ -702,6 +772,11 @@ export class FixClient extends EventEmitter {
     return `SUB-${Date.now()}-${this.subscriptionSeq}`;
   }
 
+  private nextClOrdId(): string {
+    this.orderSeq += 1;
+    return `ORD-${Date.now()}-${this.orderSeq}`;
+  }
+
   private async waitForEvent(event: FixClientEvent, timeoutMs: number): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -717,6 +792,20 @@ export class FixClient extends EventEmitter {
 
       this.on(event, onEvent as never);
     });
+  }
+
+  private formatUtcTimestamp(date: Date): string {
+    const pad = (n: number, width = 2): string => n.toString().padStart(width, '0');
+
+    const year = date.getUTCFullYear();
+    const month = pad(date.getUTCMonth() + 1);
+    const day = pad(date.getUTCDate());
+    const hours = pad(date.getUTCHours());
+    const minutes = pad(date.getUTCMinutes());
+    const seconds = pad(date.getUTCSeconds());
+    const millis = pad(date.getUTCMilliseconds(), 3);
+
+    return `${year}${month}${day}-${hours}:${minutes}:${seconds}.${millis}`;
   }
 
   private log(

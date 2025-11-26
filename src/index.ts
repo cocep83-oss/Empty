@@ -4,7 +4,11 @@ export type {
   MarketDataSnapshot,
   MarketDataIncrementalUpdate,
   MarketDataSubscriptionParams,
-  QuoteLevel
+  QuoteLevel,
+  OrderSide,
+  OrderType,
+  TimeInForce,
+  PlaceOrderParams
 } from './types';
 export {
   encodeFixMessage,
